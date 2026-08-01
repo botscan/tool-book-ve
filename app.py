@@ -10,7 +10,7 @@ st.write("Tải ảnh hộ chiếu lên, AI sẽ tự động đọc thông tin 
 
 # Cấu hình API Key tự động lấy từ môi trường hoặc nhập ẩn bảo mật
 # (Anh có thể tạo API Key miễn phí tại Google AI Studio)
-api_key = AQ.Ab8RN6LLTGdFGbfopxfyMjZJ6pF01OS9e91I-cu2z_F8wwQ17g
+api_key = "AQ.Ab8RN6LLTGdFGbfopxfyMjZJ6pF01OS9e91I-cu2z_F8wwQ17g"
 
 uploaded_file = st.file_uploader("Chọn ảnh hộ chiếu hoặc CCCD (JPG, PNG)", type=["jpg", "jpeg", "png"])
 
