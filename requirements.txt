@@ -1,2 +1,5 @@
 streamlit
 pillow
+mrz
+numpy
+opencv-python-headless
