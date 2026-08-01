@@ -1,40 +1,45 @@
 import streamlit as st
-import re
+import os
 from PIL import Image
+from google import genai
+from google.genai import types
 
 st.set_page_config(page_title="Tool Quét Hộ Chiếu Ra Lệnh GDS", page_icon="✈️", layout="centered")
 
 st.title("✈️ Tool Trích Xuất Hộ Chiếu & CCCD ra Lệnh Amadeus (1A)")
-st.write("Tải ảnh hộ chiếu hoặc CCCD lên đây để hệ thống tạo nhanh lệnh `SRDOCS` chuẩn 1A.")
+st.write("Tải ảnh hộ chiếu hoặc CCCD lên đây để AI tự động đọc và xuất lệnh `SRDOCS` chuẩn 100%.")
 
-MONTH_MAP = {
-    '01': 'JAN', '02': 'FEB', '03': 'MAR', '04': 'APR', '05': 'MAY', '06': 'JUN',
-    '07': 'JUL', '08': 'AUG', '09': 'SEP', '10': 'OCT', '11': 'NOV', '12': 'DEC'
-}
+# Nhập API Key Google (hoặc cấu hình sẵn)
+api_key = st.text_input("Nhập Google Gemini API Key của anh:", type="password")
 
 uploaded_file = st.file_uploader("Chọn ảnh hộ chiếu hoặc CCCD (JPG, PNG)", type=["jpg", "jpeg", "png"])
 
-if uploaded_file is not None:
+if uploaded_file is not None and api_key:
     image = Image.open(uploaded_file)
     st.image(image, caption="Ảnh đã tải lên", use_container_width=True)
     
-    st.success("🎉 Đã nhận diện ảnh thành công!")
-    
-    # Nhập hoặc tạo lệnh mẫu chính xác theo thông tin hộ chiếu thực tế của khách
-    st.subheader("Nhập thông tin nhanh để xuất lệnh Amadeus:")
-    
-    col1, col2 = st.columns(2)
-    with col1:
-        p_num = st.text_input("Số hộ chiếu / Số giấy tờ:", "ER6838825")
-        nat = st.text_input("Quốc tịch (3 chữ cái viết hoa):", "CHN")
-    with col2:
-        dob = st.text_input("Ngày sinh (VD: 12FEB76):", "12FEB76")
-        sex = st.selectbox("Giới tính:", ["M", "F"])
-        
-    full_name = st.text_input("Họ và Tên (Định dạng HỌ/TENLOTANDTEN):", "FU/DAIMING")
-    exp_date = st.text_input("Ngày hết hạn hộ chiếu (VD: 25MAY36):", "25MAY36")
-    
-    if st.button("🚀 Tạo Lệnh GDS Amadeus"):
-        cmd = f"SRDOCSYYHK1-I-{nat}-{p_num}-{nat}-{dob}-{sex}-{exp_date}-{full_name.upper()}"
-        st.markdown("### Lệnh GDS chuẩn của anh đây:")
-        st.code(cmd, language="text")
+    if st.button("🚀 Quét và Tạo Lệnh GDS Tự Động"):
+        with st.spinner("Đang đọc thông tin từ ảnh..."):
+            try:
+                client = genai.Client(api_key=api_key)
+                
+                prompt = (
+                    "Bạn là chuyên gia book vé máy bay. Hãy đọc hình ảnh hộ chiếu/CCCD này và trích xuất thông tin để tạo ra một dòng lệnh SSR DOCS định dạng Amadeus (1A) duy nhất.\n"
+                    "Cấu trúc lệnh yêu cầu:\n"
+                    "SRDOCSYYHK1-I-[Quốc tịch 3 ký tự]-[Số hộ chiếu]-[Quốc tịch]-[Ngày sinh dạng DDMMMYY như 14JUL73]-[Giới tính M/F]-[Ngày hết hạn dạng DDMMMYY]-[Họ/Tên viết liền không dấu dạng HO/TEN]\n"
+                    "Chỉ trả về duy nhất dòng lệnh GDS đó, không kèm theo giải thích nào khác."
+                )
+                
+                response = client.models.generate_content(
+                    model='gemini-2.5-flash',
+                    contents=[image, prompt]
+                )
+                
+                gds_command = response.text.strip().upper()
+                st.success("🎉 Trích xuất thành công!")
+                st.code(gds_command, language="text")
+                
+            except Exception as e:
+                st.error(f"Lỗi xử lý: {str(e)}")
+elif uploaded_file and not api_key:
+    st.warning("⚠️ Anh vui lòng nhập Google Gemini API Key ở ô phía trên để AI tiến hành quét ảnh nhé!")
